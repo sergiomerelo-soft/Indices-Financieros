@@ -28,18 +28,16 @@ DEFECTO = {
         {"ticker": "BTC-USD", "nombre": "Bitcoin"},
         {"ticker": "BZ=F", "nombre": "Petróleo Brent"},
     ],
-    "bursatiles": [
+    "indices": [
         {"ticker": "^GSPC", "nombre": "S&P 500"},
         {"ticker": "^IXIC", "nombre": "Nasdaq"},
         {"ticker": "^DJI", "nombre": "Dow Jones"},
         {"ticker": "^IBEX", "nombre": "IBEX 35"},
-    ],
-    "bonos": [
-        {"ticker": "^TNX", "nombre": "Bono EE.UU. 10 años"},
-        {"ticker": "ES10Y", "nombre": "Bono España 10 años"},
-        {"ticker": "FR10Y", "nombre": "Bono Francia 10 años"},
-        {"ticker": "DE10Y", "nombre": "Bono Alemania 10 años"},
-        {"ticker": "EURIBOR12M", "nombre": "Euríbor 12 meses"},
+        {"ticker": "^TNX", "nombre": "Bono EE.UU. 10 años", "tasa": True},
+        {"ticker": "ES10Y", "nombre": "Bono España 10 años", "tasa": True},
+        {"ticker": "FR10Y", "nombre": "Bono Francia 10 años", "tasa": True},
+        {"ticker": "DE10Y", "nombre": "Bono Alemania 10 años", "tasa": True},
+        {"ticker": "EURIBOR12M", "nombre": "Euríbor 12 meses", "tasa": True},
     ],
     "empresas": [
         {"ticker": "CABK.MC", "nombre": "CaixaBank", "grupo": "Bancos"},
@@ -50,6 +48,7 @@ DEFECTO = {
         {"ticker": "SPCX", "nombre": "SpaceX", "grupo": "Tecnológicas"},
         {"ticker": "ANT", "nombre": "Anthropic", "grupo": "Tecnológicas"},
     ],
+    "cartera": [],  # empresas de las que se tienen acciones (las cantidades NO se guardan aquí)
 }
 
 # Bonos y tipos que no vienen de Yahoo: id -> (fuente, código, nombre)
@@ -62,6 +61,9 @@ CATALOGO = {
     "EURIBOR6M": ("bce", "EURIBOR6MD_", "Euríbor 6 meses"),
     "EURIBOR12M": ("bce", "EURIBOR1YD_", "Euríbor 12 meses"),
 }
+
+# Tipos de interés y bonos que sí vienen de Yahoo (se miden en puntos básicos)
+TASAS_YAHOO = {"^TNX", "^FVX", "^TYX", "^IRX"}
 
 # Moneda según el sufijo del ticker (si no hay sufijo: dólares)
 SUFIJOS_MONEDA = {
@@ -84,6 +86,10 @@ def leer_config():
         c = {"empresas": c}
     if not isinstance(c, dict):
         c = {}
+    if "indices" not in c and ("bursatiles" in c or "bonos" in c):  # formato anterior
+        c = dict(c)
+        c["indices"] = [e for e in (c.get("bursatiles") or []) if isinstance(e, dict)] + \
+                       [dict(e, tasa=True) for e in (c.get("bonos") or []) if isinstance(e, dict)]
     cfg = {}
     for clave, defecto in DEFECTO.items():
         lista = c.get(clave)
@@ -93,13 +99,14 @@ def leer_config():
 
 
 CFG = leer_config()
-NOMBRES, YAHOO = {}, {}
+NOMBRES, YAHOO, TASA_DE = {}, {}, {}
 BONOS_BDE, BONOS_STOOQ, EURIBOR_BCE = {}, {}, {}
 DESTINO = {"bde": BONOS_BDE, "stooq": BONOS_STOOQ, "bce": EURIBOR_BCE}
 for _clave, _lista in CFG.items():
     for _e in _lista:
         _t = _e["ticker"]
-        if _clave == "bonos" and _t in CATALOGO:
+        TASA_DE[_t] = bool(_e.get("tasa")) or _t in CATALOGO or _t in TASAS_YAHOO
+        if _t in CATALOGO:
             _fuente, _codigo, _nom = CATALOGO[_t]
             NOMBRES[_t] = _e.get("nombre") or _nom
             DESTINO[_fuente][_t] = (_codigo, NOMBRES[_t])
@@ -115,13 +122,14 @@ ORDEN_EMPRESAS = [t for g in dict.fromkeys(GRUPO_DE.values()) for t in EMPRESAS 
 CONVERTIBLES = [e["ticker"] for e in CFG["activos"]]  # se pueden ver en euros o en dólares
 MONEDA = {t: "USD" for t in CONVERTIBLES}
 MONEDA.update({t: moneda_de(t) for t in EMPRESAS})
+MONEDA.update({e["ticker"]: moneda_de(e["ticker"]) for e in CFG["cartera"]})
 
 # (nombre de la sección, indicadores, ¿son tipos de interés?, ¿admite euros/dólares?)
 SECCIONES = [
     ("Activos", [*CONVERTIBLES, *CAMBIO], False, True),
-    ("Índices bursátiles", [e["ticker"] for e in CFG["bursatiles"]], False, False),
-    ("Bonos y tipos", [e["ticker"] for e in CFG["bonos"]], True, False),
+    ("Índices", [e["ticker"] for e in CFG["indices"]], False, False),
     ("Empresas", ORDEN_EMPRESAS, False, False),
+    ("Cartera", [e["ticker"] for e in CFG["cartera"]], False, False),
 ]
 # --------------------------------------------------------------------------
 
@@ -204,8 +212,8 @@ def intentar(nombre, funcion, *args):
         return pd.DataFrame()
 
 
-TIPOS_SUGERENCIA = {"activos": ("FUTURE", "CRYPTOCURRENCY"), "bursatiles": ("INDEX",),
-                    "empresas": ("EQUITY", "ETF")}
+TIPOS_SUGERENCIA = {"activos": ("FUTURE", "CRYPTOCURRENCY"), "indices": ("INDEX",),
+                    "empresas": ("EQUITY", "ETF"), "cartera": ("EQUITY", "ETF")}
 
 
 def sugerencias(nombre, clave):
@@ -231,7 +239,7 @@ def avisos(datos):
             t = e["ticker"]
             if t in datos and datos[t].dropna().shape[0] >= 2:
                 continue
-            propio = clave == "bonos" and t in CATALOGO
+            propio = t in CATALOGO
             sin[t] = {"nombre": NOMBRES.get(t, t), "seccion": clave,
                       "sugerencias": [] if propio else sugerencias(NOMBRES.get(t, t), clave)}
             if clave == "empresas":
@@ -250,15 +258,16 @@ def resumen(datos):
             if len(serie) < 2:
                 continue
             ult, ant = float(serie.iloc[-1]), float(serie.iloc[-2])
+            es_tasa = TASA_DE.get(s, False)
             items.append({
                 "simbolo": s,
                 "nombre": NOMBRES[s],
                 "fecha": serie.index[-1].strftime("%Y-%m-%d"),
                 "valor": round(ult, 4),
-                "tasa": tasa,
-                "variacion": round((ult - ant) * 100, 1) if tasa
+                "tasa": es_tasa,
+                "variacion": round((ult - ant) * 100, 1) if es_tasa
                 else round((ult / ant - 1) * 100, 2),
-                "unidad": "pb" if tasa else "%",
+                "unidad": "pb" if es_tasa else "%",
                 "moneda": MONEDA.get(s),
                 "convertible": s in CONVERTIBLES,
                 "decimales": 4 if s in CAMBIO else 2,

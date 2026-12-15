@@ -43,7 +43,7 @@ h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:8px 0 2px}
 .monedas{margin-bottom:14px}
 .bar button,.monedas button{flex:1;min-width:0;padding:8px 6px;border:0;background:none;color:var(--muted);border-radius:10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,color .2s}
 .bar button.on,.monedas button.on{background:var(--accent);color:#fff}
-.chart{background:var(--card);border-radius:18px;padding:12px;height:340px;position:relative;box-shadow:var(--sombra)}
+.chart{background:var(--card);border-radius:18px;padding:12px;height:400px;display:flex;flex-direction:column;box-shadow:var(--sombra)}
 .chart canvas{touch-action:pan-y}
 .pista{color:var(--muted);font-size:12px;text-align:center;margin-top:10px}
 .all{width:100%;margin-top:12px;padding:12px;border:0;background:var(--card);color:var(--accent);border-radius:14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:var(--sombra)}
@@ -93,7 +93,7 @@ html,body{overscroll-behavior-y:contain}
 .edfila button{border:0;background:none;font-size:18px;cursor:pointer}
 .msgEd{font-size:13px;margin:8px 0;color:var(--muted);line-height:1.5}
 .sup{width:100%;margin-top:10px;padding:12px;border:0;border-radius:14px;background:var(--card);color:var(--text);font:inherit;font-size:14px;box-shadow:var(--sombra)}
-.zoomoff{position:absolute;top:8px;right:8px;z-index:2;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:12px;font-weight:600;padding:6px 12px;cursor:pointer}
+.zoomoff{flex:none;align-self:flex-start;margin-left:8px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:12px;font-weight:600;padding:6px 12px;cursor:pointer}
 .pests{display:flex;gap:6px;margin-bottom:10px}
 .pest{flex:1;padding:8px 4px;border:0;border-radius:10px;background:var(--card);color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .pest.on{background:var(--accent);color:#fff}
@@ -104,6 +104,31 @@ html,body{overscroll-behavior-y:contain}
 .ghead button{border:0;background:none;color:var(--muted);font-size:13px;padding:2px 8px;cursor:pointer}
 .edpie{position:sticky;bottom:-8px;background:var(--bg);padding:10px 0 4px;margin-top:8px}
 .grid .aviso{grid-column:1/-1}
+.cartera{display:block}
+.pos{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:var(--card);border:1.5px solid transparent;border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--sombra);color:inherit;font:inherit;text-align:left;cursor:pointer;animation:aparece .4s ease both}
+.pos.sel{border-color:var(--accent)}
+.pos .nom{min-width:0}
+.pos .nom b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pos small{color:var(--muted);font-size:11px}
+.pos .der{text-align:right;white-space:nowrap}
+.pos .der b{display:block;font-size:15px}
+.pos small.up,.fila .nom small.up{color:var(--up)}
+.pos small.down,.fila .nom small.down{color:var(--down)}
+.posedit{background:var(--card);border-radius:14px;padding:12px;margin:-4px 0 10px;box-shadow:var(--sombra)}
+.posedit input{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;margin-bottom:8px}
+.posedit .dos{display:flex;gap:8px}
+.posedit .btn{margin-top:0}
+.info{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4;margin-bottom:10px}
+#posicion{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#posicion.hide{display:none}
+.cab-g{display:flex;justify-content:space-between;align-items:flex-start;min-height:54px;margin-bottom:6px}
+.gtxt{min-width:0}
+.gf{font-size:12px;color:var(--muted)}
+.gv{font-size:20px;font-weight:700;line-height:1.35}
+.gv.multi{font-size:13px;font-weight:500}
+.gv span{display:inline-block;margin-right:12px;white-space:nowrap}
+.gv i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.lienzo{position:relative;flex:1;min-height:0}
 .hoy{display:block}
 .resumen{background:var(--card);border-radius:18px;padding:16px;box-shadow:var(--sombra);margin-bottom:14px}
 .resumen .num2{display:flex;justify-content:space-between;align-items:flex-end}
@@ -143,7 +168,10 @@ html,body{overscroll-behavior-y:contain}
 <div class="grid" id="cards"></div>
 <div id="detalle">
   <div class="bar" id="rangos"></div>
-  <div class="chart"><canvas id="grafico"></canvas><button id="zoomOff" class="zoomoff hide">Restablecer zoom</button></div>
+  <div class="chart">
+    <div class="cab-g"><div class="gtxt"><div id="gFecha" class="gf"></div><div id="gValor" class="gv"></div></div><button id="zoomOff" class="zoomoff hide">Restablecer zoom</button></div>
+    <div class="lienzo"><canvas id="grafico"></canvas></div>
+  </div>
   <select id="sup" class="sup hide"></select>
   <div class="pista">Pasa el cursor o desliza el dedo por el gráfico para ver la fecha y el valor. Pellizca con dos dedos para ampliar.</div>
   <button class="all" id="todos">Comparar todos los de esta sección</button>
@@ -153,6 +181,13 @@ html,body{overscroll-behavior-y:contain}
   <div class="hoja">
     <div class="hoja-cab"><b>Editar empresas</b><button id="edCerrar" aria-label="Cerrar">✕</button></div>
     <div id="edCuerpo"></div>
+  </div>
+</div>
+
+<div id="posicion" class="hide">
+  <div class="hoja">
+    <div class="hoja-cab"><b>Añadir posición</b><button id="posCerrar" aria-label="Cerrar">✕</button></div>
+    <div id="posCuerpo"></div>
   </div>
 </div>
 
@@ -166,6 +201,8 @@ let moneda = "USD", filasEUR = [], avisos = {};
 const fmt = (n, d = 2) => n.toLocaleString("es-ES", {maximumFractionDigits: d});
 const fechaCorta = f => f.slice(8, 10) + "/" + f.slice(5, 7);
 const fechaLarga = f => new Date(f + "T00:00:00").toLocaleDateString("es-ES", {day: "numeric", month: "short", year: "numeric"});
+const ROTULO = {"Empresas": "Siguiendo", "Cartera": "Mi cartera"};
+const rot = n => ROTULO[n] || n;
 const MONEDAS = {USD: " $", EUR: " €", GBp: " p", CHF: " CHF", DKK: " DKK", SEK: " SEK", NOK: " NOK", SAR: " SAR", KRW: " ₩", JPY: " ¥", HKD: " HK$", MXN: " MX$"};
 const simboloDe = u => u.tasa ? " %" : (u.moneda ? (MONEDAS[u.moneda] || " " + u.moneda) : "");
 const itemSup = sim => secciones.flatMap(s => s.items).find(x => x.simbolo === sim);
@@ -174,9 +211,9 @@ const itemSup = sim => secciones.flatMap(s => s.items).find(x => x.simbolo === s
 const cruz = {
   id: "cruz",
   afterDatasetsDraw(chart) {
-    const act = chart.tooltip ? chart.tooltip.getActiveElements() : [];
-    if (!act.length) return;
-    const x = act[0].element.x, a = chart.chartArea, ctx = chart.ctx;
+    if (chart.$idx == null) return;
+    const x = chart.scales.x.getPixelForValue(chart.$idx), a = chart.chartArea, ctx = chart.ctx;
+    if (!(x >= a.left && x <= a.right)) return;
     ctx.save();
     ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom);
     ctx.lineWidth = 1; ctx.strokeStyle = chart.options.plugins.cruz.color;
@@ -220,6 +257,17 @@ function itemsVista() {
   }).filter(Boolean);
 }
 
+// Datos antiguos (secciones separadas "Índices bursátiles" y "Bonos y tipos") -> una sola sección "Índices"
+function unirIndices(secs) {
+  const b = secs.find(s => s.nombre === "Índices bursátiles"), t = secs.find(s => s.nombre === "Bonos y tipos");
+  if (!b && !t) return secs;
+  const nuevo = {nombre: "Índices", tasa: false, convertible: false,
+    items: [...(b ? b.items : []), ...(t ? t.items.map(i => Object.assign({}, i, {tasa: true})) : [])]};
+  const out = [];
+  secs.forEach(s => { if (s === b || s === t) { if (!out.includes(nuevo)) out.push(nuevo); } else out.push(s); });
+  return out;
+}
+
 async function cargar(forzar) {
   try {
     const t = Date.now(), op = {cache: forzar ? "reload" : "no-store"};
@@ -229,8 +277,9 @@ async function cargar(forzar) {
     ]);
     if (!r1.ok || !r2.ok) throw new Error("No se encuentran los datos");
     const previa = secciones[iSec] && secciones[iSec].nombre;
-    secciones = (await r1.json()).secciones;
+    secciones = unirIndices((await r1.json()).secciones);
     secciones.unshift({nombre: "Hoy", hoy: true, items: [], tasa: false, convertible: false});
+    if (!secciones.some(s => s.nombre === "Cartera")) secciones.push({nombre: "Cartera", items: [], tasa: false, convertible: false});
     const lineas = (await r2.text()).trim().split("\n");
     simbolos = lineas[0].split(",").slice(1);
     filas = lineas.slice(1).map(l => {
@@ -243,6 +292,7 @@ async function cargar(forzar) {
     try {
       const ra = await fetch("data/avisos.json?" + t, op);
       avisos = ra.ok ? ((await ra.json()).sin_datos || {}) : {};
+      Object.keys(avisos).forEach(k => { if (avisos[k].seccion === "bursatiles" || avisos[k].seccion === "bonos") avisos[k].seccion = "indices"; });
     } catch (e) { avisos = {}; }
     prepararEUR();
     const kPrev = secciones.findIndex(s => s.nombre === previa);
@@ -266,11 +316,11 @@ function elegirPorDefecto() {
 }
 
 const ICONOS = {
+  "Cartera": ['<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>', "Mi cartera"],
   "Hoy": ['<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', "Hoy"],
   "Activos": ['<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/>', "Activos"],
-  "Índices bursátiles": ['<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>', "Bolsa"],
-  "Bonos y tipos": ['<path d="M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-6 10 6"/>', "Bonos"],
-  "Empresas": ['<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>', "Empresas"]
+  "Índices": ['<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>', "Índices"],
+  "Empresas": ['<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>', "Siguiendo"]
 };
 
 function pintarTabs() {
@@ -425,7 +475,7 @@ function pintarLista(cont, items) {
       '<span class="pr">' + fmt(u.valor, u.decimales || 2) + simboloDe(u) + '<em class="' + cls + '">' + (u.variacion >= 0 ? "+" : "") +
       fmt(u.variacion, u.tasa ? 0 : 2) + (u.tasa ? "pb" : "%") + "</em></span>" +
       ((esEmp && m.rel !== null) ? '<small class="' + (m.rel >= 0 ? "up" : "down") + '">vs IBEX ' + (m.rel >= 0 ? "+" : "") + fmt(m.rel, 1) + "pp</small>" : "") + "</span>" +
-      COLS.map(([c]) => pct(m[c], c === "ytd" && m.ytdAprox, tasa ? "pb" : "%")).join("");
+      COLS.map(([c]) => pct(m[c], c === "ytd" && m.ytdAprox, u.tasa ? "pb" : "%")).join("");
     fila.onclick = () => { seleccion = seleccion === u.simbolo ? null : u.simbolo; comparar = false; refrescar(); };
     cont.appendChild(fila);
     if (u.simbolo === seleccion) fila.after(document.getElementById("detalle"));
@@ -446,7 +496,7 @@ function pintarLista(cont, items) {
   const nota = document.createElement("div");
   nota.className = "nota";
   nota.textContent = "Toca una cabecera para ordenar. 1S y 1M: últimos 7 y 30 días. YTD: desde el último cierre del año anterior." +
-    (tasa ? " En tipos de interés, las variaciones van en puntos básicos (pb)." : "") +
+    (items.some(u => u.tasa) ? " En bonos y tipos de interés, las variaciones van en puntos básicos (pb)." : "") +
     (esEmp ? " vs IBEX: diferencia del YTD frente al IBEX 35, en puntos (pp)." : "") + " * Desde su salida a bolsa. — Sin histórico suficiente.";
   cont.appendChild(nota);
 }
@@ -544,6 +594,7 @@ function aplicarVentana(min, max) {
     aplicarVentana(pos - f * largo, pos - f * largo + largo);
   }, {passive: false});
   cv.addEventListener("dblclick", () => aplicarVentana(0, nDatos - 1));
+  cv.addEventListener("mouseleave", () => { if (grafico && grafico.$ultimo) grafico.$ultimo(); });
   document.getElementById("zoomOff").onclick = () => aplicarVentana(0, nDatos - 1);
 })();
 
@@ -556,9 +607,9 @@ function pintarSuperponer() {
   if (superpuesto && !itemSup(superpuesto)) superpuesto = null;
   let html = '<option value="">Superponer otro indicador…</option>';
   secciones.forEach(s => {
-    if (s.hoy) return;
+    if (s.hoy || s.nombre === "Cartera") return;
     const op = s.items.filter(i => i.simbolo !== seleccion);
-    if (op.length) html += '<optgroup label="' + esc(s.nombre) + '">' + op.map(i => '<option value="' + esc(i.simbolo) + '">' + esc(i.nombre) + "</option>").join("") + "</optgroup>";
+    if (op.length) html += '<optgroup label="' + esc(rot(s.nombre)) + '">' + op.map(i => '<option value="' + esc(i.simbolo) + '">' + esc(i.nombre) + "</option>").join("") + "</optgroup>";
   });
   sel.innerHTML = html;
   sel.value = (superpuesto && superpuesto !== seleccion) ? superpuesto : "";
@@ -585,19 +636,20 @@ function pintarGrafico() {
   const estilo = getComputedStyle(document.documentElement);
   const colTexto = estilo.getPropertyValue("--muted").trim();
   const colLinea = estilo.getPropertyValue("--line").trim();
-  const esTasa = seccion().tasa;
-  let datasets, decimales = 2, unidad = esTasa ? " %" : "", mixto = false;
+  let datasets, decimales = 2, unidad = "", mixto = false;
 
   if (comparar) {
+    mixto = items.some(u => u.tasa) && items.some(u => !u.tasa);
     datasets = items.map((u, k) => {
       const i = simbolos.indexOf(u.simbolo);
       const serie = datos.map(r => r.v[i]);
       const base = serie.find(x => x !== null);
       return {
         label: u.nombre,
-        data: serie.map(x => x === null ? null : (esTasa ? x : (x / base) * 100)),
+        data: serie.map(x => x === null ? null : (u.tasa ? x : (x / base) * 100)),
         borderColor: COLORES[k % COLORES.length],
-        borderWidth: 2, tension: 0.25, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 20, spanGaps: true
+        borderWidth: 2, tension: 0.25, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 20, spanGaps: true,
+        yAxisID: (u.tasa && mixto) ? "y2" : "y", unid: u.tasa ? " %" : "", dec: 2
       };
     });
   } else {
@@ -643,6 +695,25 @@ function pintarGrafico() {
     }
   }
 
+  // Fecha y valor, siempre arriba del gráfico (al recorrerlo se actualizan; en reposo muestran el último dato)
+  const gF = document.getElementById("gFecha"), gV = document.getElementById("gValor");
+  const hayDato = (ds, k) => ds.data[k] !== null && ds.data[k] !== undefined;
+  const ultimoDato = () => {
+    for (let k = datos.length - 1; k >= 0; k--) if (datasets.some(ds => hayDato(ds, k))) return k;
+    return datos.length - 1;
+  };
+  const mostrar = k => {
+    if (k < 0 || !datos[k]) { gF.textContent = ""; gV.textContent = ""; return; }
+    gF.textContent = fechaLarga(datos[k].f);
+    const multi = datasets.length > 1;
+    gV.classList.toggle("multi", multi);
+    gV.innerHTML = datasets.filter(ds => hayDato(ds, k)).map(ds => {
+      const v = fmt(ds.data[k], ds.dec != null ? ds.dec : decimales) + (ds.unid != null ? ds.unid : unidad);
+      return multi ? '<span><i style="background:' + ds.borderColor + '"></i>' + esc(ds.label) + " <b>" + v + "</b></span>" : v;
+    }).join("");
+  };
+  mostrar(ultimoDato());
+
   grafico = new Chart(document.getElementById("grafico"), {
     type: "line",
     data: {labels: etiquetas, datasets},
@@ -650,16 +721,11 @@ function pintarGrafico() {
     options: {
       responsive: true, maintainAspectRatio: false, animation: {duration: 600, easing: "easeOutCubic"},
       interaction: {mode: "index", intersect: false},
+      onHover: (ev, els, ch) => { if (els.length) { ch.$idx = els[0].index; mostrar(els[0].index); } },
       plugins: {
         cruz: {color: colTexto},
-        legend: {display: datasets.length > 1, labels: {color: colTexto, boxWidth: 12}},
-        tooltip: {
-          displayColors: datasets.length > 1, padding: 10,
-          callbacks: {
-            title: it => fechaLarga(it[0].label),
-            label: c => c.dataset.label + ": " + fmt(c.parsed.y, c.dataset.dec != null ? c.dataset.dec : decimales) + (c.dataset.unid != null ? c.dataset.unid : unidad)
-          }
-        }
+        legend: {display: false},
+        tooltip: {enabled: false}
       },
       scales: {
         x: {ticks: {color: colTexto, maxTicksLimit: 5, maxRotation: 0}, grid: {display: false}},
@@ -668,6 +734,8 @@ function pintarGrafico() {
       }
     }
   });
+  grafico.$idx = null;
+  grafico.$ultimo = () => { grafico.$idx = null; mostrar(ultimoDato()); grafico.draw(); };
 }
 
 let instalar = null;
@@ -678,7 +746,7 @@ function pintarHoy() {
   cont.after(det); det.classList.add("hide");
   cont.className = "hoy"; cont.innerHTML = "";
   const todos = [];
-  secciones.forEach((s, k) => { if (!s.hoy) s.items.forEach(u => todos.push({u, k, s})); });
+  secciones.forEach((s, k) => { if (!s.hoy && s.nombre !== "Cartera") s.items.forEach(u => todos.push({u, k, s})); });
   const precios = todos.filter(x => !x.u.tasa && x.u.simbolo !== "EURUSD=X");
   if (!precios.length) { cont.innerHTML = '<div class="msg">Todavía no hay datos.</div>'; return; }
   const sube = precios.filter(x => x.u.variacion > 0).length, baja = precios.filter(x => x.u.variacion < 0).length;
@@ -705,7 +773,7 @@ function pintarHoy() {
   const fila = x => {
     const u = x.u, b = document.createElement("button"), cls = u.variacion >= 0 ? "up" : "down";
     b.className = "mov"; b.style.animationDelay = (n++ * 40) + "ms";
-    b.innerHTML = "<span><b>" + esc(u.nombre) + "</b><small>" + esc(x.s.nombre) + " · " + fmt(u.valor, u.decimales || 2) + simboloDe(u) +
+    b.innerHTML = "<span><b>" + esc(u.nombre) + "</b><small>" + esc(rot(x.s.nombre)) + " · " + fmt(u.valor, u.decimales || 2) + simboloDe(u) +
       '</small></span><span class="c ' + cls + '">' + (u.variacion >= 0 ? "+" : "") + fmt(u.variacion, 2) + " %</span>";
     b.onclick = () => { iSec = x.k; seleccion = u.simbolo; comparar = false; refrescar(); window.scrollTo(0, 0); };
     return b;
@@ -725,11 +793,11 @@ function pintarHoy() {
   t.className = "grupo"; t.textContent = "Por sección";
   cont.appendChild(t);
   secciones.forEach((s, k) => {
-    if (s.hoy || !s.items.length) return;
+    if (s.hoy || s.nombre === "Cartera" || !s.items.length) return;
     const it = s.items.filter(u => !u.tasa && u.simbolo !== "EURUSD=X");
     const b = document.createElement("button");
     b.className = "mov";
-    b.innerHTML = "<span><b>" + esc(s.nombre) + "</b><small>" + s.items.length + " indicadores</small></span>" +
+    b.innerHTML = "<span><b>" + esc(rot(s.nombre)) + "</b><small>" + s.items.length + " indicadores</small></span>" +
       (it.length ? '<span><span class="up">▲ ' + it.filter(u => u.variacion > 0).length + '</span> &nbsp; <span class="down">▼ ' + it.filter(u => u.variacion < 0).length + "</span></span>" : "<span>›</span>");
     b.onclick = () => { iSec = k; comparar = false; elegirPorDefecto(); refrescar(); window.scrollTo(0, 0); };
     cont.appendChild(b);
@@ -739,6 +807,7 @@ function pintarHoy() {
 function refrescar() {
   pintarTabs(); pintarMonedas();
   if (seccion().hoy) { pintarHoy(); return; }
+  if (seccion().nombre === "Cartera") { pintarCartera(); return; }
   pintarTarjetas(); pintarRangos(); pintarGrafico();
 }
 
@@ -759,10 +828,10 @@ const repoActual = () => {
 const apiUrl = () => "https://api.github.com/repos/" + repoActual() + "/contents/empresas.json";
 const cabeceras = () => ({"Authorization": "Bearer " + ls.get("token"), "Accept": "application/vnd.github+json"});
 
-const SECS = [["activos", "Activos"], ["bursatiles", "Bolsa"], ["bonos", "Bonos"], ["empresas", "Empresas"]];
-const KEY_SEC = {"Activos": "activos", "Índices bursátiles": "bursatiles", "Bonos y tipos": "bonos", "Empresas": "empresas"};
-const TIPO_SEC = {activos: "activo", bursatiles: "indice", empresas: "empresa"};
-const TIPOS_YAHOO = {activos: ["FUTURE", "CRYPTOCURRENCY"], bursatiles: ["INDEX"], empresas: ["EQUITY", "ETF"]};
+const SECS = [["activos", "Activos"], ["indices", "Índices"], ["empresas", "Siguiendo"]];
+const KEY_SEC = {"Activos": "activos", "Índices": "indices", "Empresas": "empresas"};
+const TIPO_SEC = {activos: "activo", indices: "indice", empresas: "empresa"};
+const TIPOS_YAHOO = {activos: ["FUTURE", "CRYPTOCURRENCY"], indices: ["INDEX"], empresas: ["EQUITY", "ETF"]};
 const CATALOGO_BONOS = [["^TNX", "Bono EE.UU. 10 años"], ["^FVX", "Bono EE.UU. 5 años"], ["^TYX", "Bono EE.UU. 30 años"],
   ["^IRX", "Letra EE.UU. 13 semanas"], ["ES10Y", "Bono España 10 años"], ["DE10Y", "Bono Alemania 10 años"],
   ["FR10Y", "Bono Francia 10 años"], ["EURIBOR1M", "Euríbor 1 mes"], ["EURIBOR3M", "Euríbor 3 meses"],
@@ -777,8 +846,8 @@ const grupoDe = e => e.grupo || "Otras";
 function cfgDesdeDatos() {
   const de = nombre => (secciones.find(s => s.nombre === nombre) || {items: []}).items.filter(i => i.simbolo !== "EURUSD=X");
   const plano = i => ({ticker: i.simbolo, nombre: i.nombre});
-  const cfg = {activos: de("Activos").map(plano), bursatiles: de("Índices bursátiles").map(plano), bonos: de("Bonos y tipos").map(plano),
-    empresas: de("Empresas").map(i => ({ticker: i.simbolo, nombre: i.nombre, grupo: i.grupo || "Otras"}))};
+  const cfg = {activos: de("Activos").map(plano), indices: de("Índices").map(i => i.tasa ? {ticker: i.simbolo, nombre: i.nombre, tasa: true} : plano(i)),
+    empresas: de("Empresas").map(i => ({ticker: i.simbolo, nombre: i.nombre, grupo: i.grupo || "Otras"})), cartera: de("Cartera").map(plano)};
   Object.keys(avisos).forEach(t => {  // lo que está en la lista pero no tiene datos
     const a = avisos[t], k = a.seccion || "empresas";
     if (cfg[k] && !cfg[k].some(e => e.ticker === t))
@@ -794,8 +863,11 @@ function agrupar(cfg) {  // las empresas de un mismo grupo van juntas
 function normalizar(raw) {
   const base = cfgDesdeDatos();
   const o = Array.isArray(raw) ? {empresas: raw} : (raw && typeof raw === "object" ? raw : {});
+  if (!Array.isArray(o.indices) && (Array.isArray(o.bursatiles) || Array.isArray(o.bonos)))
+    o.indices = [...(o.bursatiles || []), ...(o.bonos || []).map(e => Object.assign({}, e, {tasa: true}))];
   const cfg = {};
   SECS.forEach(([k]) => { cfg[k] = Array.isArray(o[k]) ? o[k].filter(e => e && e.ticker) : base[k]; });
+  cfg.cartera = Array.isArray(o.cartera) ? o.cartera.filter(e => e && e.ticker) : base.cartera;
   return agrupar(cfg);
 }
 
@@ -847,8 +919,7 @@ async function guardarCfg() {
 }
 
 // Orden en el que debería quedar cada sección cuando los datos estén actualizados
-const ordenEsperado = cfg => ({"Activos": cfg.activos.map(e => e.ticker), "Índices bursátiles": cfg.bursatiles.map(e => e.ticker),
-  "Bonos y tipos": cfg.bonos.map(e => e.ticker), "Empresas": cfg.empresas.map(e => e.ticker)});
+const ordenEsperado = cfg => ({"Activos": cfg.activos.map(e => e.ticker), "Índices": cfg.indices.map(e => e.ticker), "Empresas": cfg.empresas.map(e => e.ticker), "Cartera": cfg.cartera.map(e => e.ticker)});
 
 // Comprueba cada 15 s si los datos ya reflejan la nueva configuración
 function seguirActualizacion(cfg) {
@@ -1072,10 +1143,7 @@ function pintarEditor() {
   });
 
   let anadir;
-  if (k === "bonos") {
-    const libres = CATALOGO_BONOS.filter(([t]) => !lista.some(e => e.ticker === t));
-    anadir = '<select id="edBono"><option value="">Añadir bono o tipo…</option>' + libres.map(([t, n]) => '<option value="' + esc(t) + '">' + esc(n) + "</option>").join("") + "</select>";
-  } else if (ed.sel) {
+  if (ed.sel) {
     const grupos = gnombres.length ? gnombres : ["Otras"];
     anadir = '<div class="edsel"><div class="i"><b>' + esc(ed.sel.nombre) + "</b><small>" + esc(ed.sel.ticker) + (ed.sel.bolsa ? " · " + esc(ed.sel.bolsa) : "") +
       '</small></div><button id="edCambiar" aria-label="Cambiar">✕</button></div>' +
@@ -1083,8 +1151,12 @@ function pintarEditor() {
       '<input id="edGrupoNuevo" class="hide" placeholder="Nombre del nuevo grupo">' +
       '<button class="btn sec" id="edAnadir">Añadir a la lista</button>';
   } else {
-    const ayuda = {activos: "Busca un activo (p. ej. plata, ethereum)", bursatiles: "Busca un índice (p. ej. DAX, Nikkei)", empresas: "Nombre de la empresa o ticker (p. ej. Iberdrola, AAPL)"}[k];
+    const ayuda = {activos: "Busca un activo (p. ej. plata, ethereum)", indices: "Busca un índice (p. ej. DAX, Nikkei)", empresas: "Nombre de la empresa o ticker (p. ej. Iberdrola, AAPL)"}[k];
     anadir = '<input id="edBuscar" placeholder="' + ayuda + '" autocomplete="off" value="' + esc(ed.q) + '"><div id="edResultados"></div>';
+    if (k === "indices") {
+      const libres = CATALOGO_BONOS.filter(([t]) => !lista.some(e => e.ticker === t));
+      anadir += '<select id="edBono"><option value="">…o añade un bono o tipo de interés</option>' + libres.map(([t, n]) => '<option value="' + esc(t) + '">' + esc(n) + "</option>").join("") + "</select>";
+    }
   }
   const pie = sucio() ? '<div class="edpie"><button class="btn" id="edGuardar"' + (ed.ocupado ? " disabled" : "") + '>Guardar y actualizar datos</button><button class="enlace" id="edDescartar">Descartar cambios</button></div>' : "";
   c.innerHTML = msg + pestanas + (filas || '<p class="msgEd">Esta sección está vacía.</p>') + '<div class="grupo">Añadir</div>' + anadir + pie +
@@ -1098,10 +1170,7 @@ function pintarEditor() {
   c.querySelectorAll("button[data-del]").forEach(b => { b.onclick = () => { lista.splice(Number(b.dataset.del), 1); pintarEditor(); }; });
   c.querySelectorAll("button[data-fix]").forEach(b => { b.onclick = () => { lista[Number(b.dataset.fix)].ticker = b.dataset.s; ed.msg = "Ticker corregido. Pulsa «Guardar y actualizar datos» para aplicarlo."; pintarEditor(); }; });
 
-  if (k === "bonos") {
-    const sel = document.getElementById("edBono");
-    sel.onchange = () => { if (!sel.value) return; const n = CATALOGO_BONOS.find(x => x[0] === sel.value)[1]; anadirElemento({ticker: sel.value, nombre: n}, n); };
-  } else if (ed.sel) {
+  if (ed.sel) {
     const sel = document.getElementById("edGrupoSel"), nuevo = document.getElementById("edGrupoNuevo");
     sel.onchange = () => nuevo.classList.toggle("hide", sel.value !== "__nuevo");
     document.getElementById("edCambiar").onclick = () => { ed.sel = null; pintarEditor(); };
@@ -1115,6 +1184,10 @@ function pintarEditor() {
     const caja = document.getElementById("edBuscar");
     caja.oninput = () => alEscribir(caja.value);
     pintarResultados();
+    if (k === "indices") {
+      const sel = document.getElementById("edBono");
+      sel.onchange = () => { if (!sel.value) return; const n = CATALOGO_BONOS.find(x => x[0] === sel.value)[1]; anadirElemento({ticker: sel.value, nombre: n, tasa: true}, n); };
+    }
   }
   if (sucio()) {
     document.getElementById("edGuardar").onclick = guardarCfg;
@@ -1122,6 +1195,236 @@ function pintarEditor() {
   }
   document.getElementById("edQuitar").onclick = quitarToken;
 }
+
+// ---------- Cartera: acciones que tienes. Las cantidades se guardan SOLO en este dispositivo ----------
+const leerCartera = () => { try { const a = JSON.parse(ls.get("cartera") || "[]"); return Array.isArray(a) ? a.filter(x => x && x.ticker && x.cantidad > 0) : []; } catch (e) { return []; } };
+const guardarCartera = a => ls.set("cartera", a.length ? JSON.stringify(a) : "");
+const numero = t => {
+  t = String(t).trim();
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  const n = parseFloat(t);
+  return isFinite(n) && n > 0 ? n : null;
+};
+const precioDe = t => secciones.flatMap(s => s.items).find(i => i.simbolo === t);
+const fxEUR = () => { const f = precioDe("EURUSD=X"); return f ? f.valor : null; };  // dólares por 1 euro
+const aEuros = (v, m) => m === "EUR" ? v : ((m === "USD" && fxEUR()) ? v / fxEUR() : null);
+let posEdit = null, cartMsg = "";
+let pos = {q: "", resultados: [], buscando: false, sinBusqueda: false, sel: null, msg: ""}, tPos = null, idPos = 0;
+
+function pintarCartera() {
+  const cont = document.getElementById("cards"), det = document.getElementById("detalle");
+  cont.after(det); det.classList.add("hide");
+  cont.className = "cartera"; cont.innerHTML = "";
+  const cartera = leerCartera();
+  if (cartMsg && cartera.every(p => precioDe(p.ticker))) cartMsg = "";
+  const barra = document.createElement("div");
+  barra.className = "edbar";
+  barra.innerHTML = "<button>＋ Añadir posición</button>";
+  barra.firstChild.onclick = abrirPosicion;
+  cont.appendChild(barra);
+  if (cartMsg) { const m = document.createElement("div"); m.className = "info"; m.textContent = cartMsg; cont.appendChild(m); }
+
+  const nota = document.createElement("div");
+  nota.className = "nota";
+  nota.textContent = "Toca una posición para cambiar el número de acciones o eliminarla. Las cantidades se guardan solo en este dispositivo y no se suben a GitHub. Si cambias de móvil o borras los datos del navegador, usa la copia de seguridad. Las empresas que añadas sí aparecen en la lista de seguimiento del repositorio.";
+  const pie = document.createElement("div");
+  pie.innerHTML = '<button class="enlace">Copiar copia de seguridad</button><button class="enlace">Restaurar copia…</button>';
+  pie.children[0].onclick = copiarCartera;
+  pie.children[1].onclick = restaurarCartera;
+
+  if (!cartera.length) {
+    const v = document.createElement("div");
+    v.className = "msg";
+    v.innerHTML = "Todavía no tienes posiciones.<br>Pulsa «Añadir posición» y escribe cuántas acciones tienes de cada empresa.";
+    cont.appendChild(v); cont.appendChild(nota); cont.appendChild(pie);
+    return;
+  }
+  const filas = cartera.map(p => {
+    const it = precioDe(p.ticker);
+    if (!it) return {p, it: null, eur: null};
+    const valor = p.cantidad * it.valor, v = it.variacion;
+    const cambio = valor * (v / 100) / (1 + v / 100);
+    return {p, it, valor, cambio, eur: aEuros(valor, it.moneda), cambioEur: aEuros(cambio, it.moneda)};
+  });
+  const conEur = filas.filter(f => f.it && f.eur !== null);
+  const total = conEur.reduce((a, f) => a + f.eur, 0), cambioT = conEur.reduce((a, f) => a + f.cambioEur, 0);
+  const pctHoy = (total - cambioT) ? cambioT / (total - cambioT) * 100 : 0;
+  const otras = {};
+  filas.filter(f => f.it && f.eur === null).forEach(f => { const m = f.it.moneda || "?"; otras[m] = (otras[m] || 0) + f.valor; });
+  const usd = filas.some(f => f.it && f.it.moneda === "USD" && f.eur !== null);
+  const sg = x => x >= 0 ? "+" : "";
+  const r = document.createElement("div");
+  r.className = "resumen";
+  r.innerHTML = "<small>Valor total de la cartera</small><div class='grande'>" + fmt(total, 2) + " €</div>" +
+    "<div class='" + (cambioT >= 0 ? "up" : "down") + "' style='font-weight:700;margin-top:8px'>Hoy " + sg(cambioT) + fmt(cambioT, 2) + " € (" + sg(pctHoy) + fmt(pctHoy, 2) + " %)</div>" +
+    (usd ? "<small>Los dólares se convierten a euros al cambio actual (1 € = " + fmt(fxEUR(), 4) + " $).</small>" : "") +
+    (Object.keys(otras).length ? "<small>En otras monedas, sin incluir en el total: " + Object.keys(otras).map(m => fmt(otras[m], 2) + (MONEDAS[m] || " " + m)).join(" · ") + "</small>" : "");
+  cont.appendChild(r);
+
+  filas.sort((a, b) => (b.eur === null ? -1 : b.eur) - (a.eur === null ? -1 : a.eur));
+  filas.forEach((f, k) => {
+    const p = f.p, it = f.it, b = document.createElement("button");
+    b.className = "pos" + (posEdit === p.ticker ? " sel" : "");
+    b.style.animationDelay = (k * 40) + "ms";
+    if (!it) {
+      b.innerHTML = '<span class="nom"><b>' + esc(p.nombre || p.ticker) + "</b><small>" + esc(p.ticker) + " · " + fmt(p.cantidad, 4) + ' acciones</small></span><span class="der"><small>' +
+        (avisos[p.ticker] ? "⚠ sin datos de este ticker" : "esperando el precio…") + "</small></span>";
+    } else {
+      const peso = f.eur !== null && total ? f.eur / total * 100 : null;
+      b.innerHTML = '<span class="nom"><b>' + esc(p.nombre || it.nombre) + "</b><small>" + fmt(p.cantidad, 4) + " × " + fmt(it.valor, 2) + simboloDe(it) + " · " + esc(p.ticker) +
+        '</small></span><span class="der"><b>' + fmt(f.valor, 2) + simboloDe(it) + '</b><small class="' + (it.variacion >= 0 ? "up" : "down") + '">' + sg(it.variacion) + fmt(it.variacion, 2) + " %" +
+        (peso !== null ? " · " + fmt(peso, 1) + "% de la cartera" : "") + "</small></span>";
+    }
+    b.onclick = () => { posEdit = posEdit === p.ticker ? null : p.ticker; pintarCartera(); };
+    cont.appendChild(b);
+    if (posEdit === p.ticker) cont.appendChild(formEdicion(p));
+  });
+  cont.appendChild(nota); cont.appendChild(pie);
+}
+
+function formEdicion(p) {
+  const d = document.createElement("div");
+  d.className = "posedit";
+  d.innerHTML = '<input type="text" inputmode="decimal" value="' + esc(String(p.cantidad).replace(".", ",")) + '" aria-label="Número de acciones">' +
+    '<div class="dos"><button class="btn">Guardar cantidad</button><button class="btn sec">Eliminar</button></div>';
+  d.querySelectorAll("button")[0].onclick = () => {
+    const n = numero(d.querySelector("input").value);
+    if (!n) { alert("Escribe un número mayor que 0."); return; }
+    const a = leerCartera(), x = a.find(y => y.ticker === p.ticker);
+    if (x) x.cantidad = n;
+    guardarCartera(a); posEdit = null; pintarCartera();
+  };
+  d.querySelectorAll("button")[1].onclick = () => {
+    if (!confirm("¿Eliminar " + (p.nombre || p.ticker) + " de la cartera?")) return;
+    guardarCartera(leerCartera().filter(x => x.ticker !== p.ticker)); posEdit = null; pintarCartera();
+  };
+  return d;
+}
+
+async function copiarCartera() {
+  const t = JSON.stringify(leerCartera());
+  try { await navigator.clipboard.writeText(t); cartMsg = "Copia de seguridad copiada. Guárdala en un lugar seguro, por ejemplo en una nota."; }
+  catch (e) { prompt("Copia este texto y guárdalo:", t); }
+  pintarCartera();
+}
+function restaurarCartera() {
+  const t = prompt("Pega aquí la copia de seguridad de la cartera:");
+  if (!t) return;
+  try {
+    const a = JSON.parse(t);
+    if (!Array.isArray(a) || !a.length || !a.every(x => x && x.ticker && x.cantidad > 0)) throw new Error("no válida");
+    guardarCartera(a); cartMsg = "Cartera restaurada.";
+    seguirTickers(a.filter(x => !precioDe(x.ticker)));
+  } catch (e) { cartMsg = "La copia de seguridad no es válida."; }
+  pintarCartera();
+}
+
+// Para tener el precio de una empresa nueva hay que añadirla a la lista de seguimiento (empresas.json en GitHub)
+async function seguirTickers(lista) {
+  if (!lista.length) return;
+  if (!ls.get("token")) { cartMsg = "Guardado. Para ver su valor hay que seguir esas empresas: configura el token en «Editar» (una sola vez) y vuelve a añadirlas."; pintarCartera(); return; }
+  try {
+    const r = await fetch(apiUrl(), {headers: cabeceras(), cache: "no-store"});
+    let sha = null, cfg;
+    if (r.status === 404) cfg = normalizar(null);
+    else if (!r.ok) throw new Error(errorGitHub(r.status));
+    else { const j = await r.json(); sha = j.sha; cfg = normalizar(JSON.parse(deB64(j.content))); }
+    const ya = new Set(Object.keys(cfg).flatMap(k => cfg[k].map(e => e.ticker)));
+    lista.filter(x => !ya.has(x.ticker)).forEach(x => cfg.cartera.push({ticker: x.ticker, nombre: x.nombre || x.ticker}));
+    const body = {message: "Añadir empresas de la cartera al seguimiento", content: aB64(JSON.stringify(cfg, null, 2) + "\n")};
+    if (sha) body.sha = sha;
+    const w = await fetch(apiUrl(), {method: "PUT", headers: Object.assign({"Content-Type": "application/json"}, cabeceras()), body: JSON.stringify(body)});
+    if (!w.ok) throw new Error(errorGitHub(w.status));
+    ed.sha = (await w.json()).content.sha; ed.cfg = cfg; ed.guardado = JSON.stringify(cfg); ed.cargado = true;
+    cartMsg = "Guardado. El precio aparecerá en unos minutos, cuando se actualicen los datos.";
+    seguirActualizacion(cfg);
+  } catch (e) { cartMsg = "Guardado, pero no se pudo añadir al seguimiento: " + (e.message === "Failed to fetch" ? "sin conexión con GitHub." : e.message); }
+  if (seccion().nombre === "Cartera") pintarCartera();
+}
+
+// ----- Hoja para añadir una posición -----
+function abrirPosicion() {
+  pos = {q: "", resultados: [], buscando: false, sinBusqueda: false, sel: null, msg: ""};
+  document.getElementById("posicion").classList.remove("hide");
+  pintarPosicion();
+}
+const cerrarPosicion = () => document.getElementById("posicion").classList.add("hide");
+
+function escribirPos(valor) {
+  pos.q = valor; clearTimeout(tPos);
+  const q = valor.trim(), id = ++idPos;
+  if (q.length < 2) { pos.buscando = false; pos.resultados = []; pos.sinBusqueda = false; pintarResultadosPos(); return; }
+  const local = buscarLocal(q, "empresa");
+  pos.resultados = local; pos.sinBusqueda = false; pos.buscando = true; pintarResultadosPos();
+  tPos = setTimeout(async () => {
+    const r = await buscarEmpresas(q, TIPOS_YAHOO.empresas);
+    if (id !== idPos) return;
+    pos.buscando = false; pos.sinBusqueda = r === null;
+    if (r) { const vistos = new Set(local.map(x => x.symbol)); pos.resultados = local.concat(r.filter(x => !vistos.has(x.symbol))).slice(0, 10); }
+    pintarResultadosPos();
+  }, 350);
+}
+
+function pintarResultadosPos() {
+  const c = document.getElementById("posResultados");
+  if (!c) return;
+  const q = pos.q.trim();
+  if (q.length < 2) { c.innerHTML = ""; return; }
+  const t = q.toUpperCase();
+  let html = pos.resultados.map((x, i) => '<button class="res" data-r="' + i + '"><b>' + esc(limpiarNombre(x.shortname || x.longname || x.symbol)) +
+    "</b><small>" + esc(x.symbol) + " · " + esc(x.exchDisp || "") + "</small></button>").join("");
+  if (!pos.resultados.length && !pos.buscando) {
+    html += '<div class="msgEd">' + (pos.sinBusqueda ? "No está en la lista incluida y no se pudo consultar el buscador en línea." : "Sin resultados para «" + esc(q) + "».") +
+      " Si conoces el ticker, escríbelo completo (p. ej. REP.MC).</div>";
+    if (/^[A-Z0-9.^=-]{1,12}$/.test(t) && (/[.^=-]/.test(t) || t.length <= 5))
+      html += '<button class="res" data-t="1"><b>Usar «' + esc(t) + '» como ticker</b><small>Sin comprobar</small></button>';
+  }
+  if (pos.buscando) html += '<div class="msgEd">Buscando más resultados…</div>';
+  c.innerHTML = html;
+  c.querySelectorAll("button.res").forEach(b => {
+    b.onclick = () => {
+      if (b.dataset.t) pos.sel = {ticker: t, nombre: t, bolsa: ""};
+      else { const x = pos.resultados[Number(b.dataset.r)]; pos.sel = {ticker: x.symbol, nombre: limpiarNombre(x.shortname || x.longname || x.symbol), bolsa: x.exchDisp || ""}; }
+      pos.msg = ""; pintarPosicion();
+    };
+  });
+}
+
+function pintarPosicion() {
+  const c = document.getElementById("posCuerpo");
+  const msg = pos.msg ? '<div class="msgEd">' + esc(pos.msg) + "</div>" : "";
+  if (!pos.sel) {
+    const tengo = new Set(leerCartera().map(x => x.ticker));
+    const siguiendo = (secciones.find(s => s.nombre === "Empresas") || {items: []}).items.filter(i => !tengo.has(i.simbolo));
+    c.innerHTML = msg + (siguiendo.length ? '<select id="posSig"><option value="">Elegir entre las que sigues…</option>' +
+      siguiendo.map(i => '<option value="' + esc(i.simbolo) + '">' + esc(i.nombre) + " (" + esc(i.simbolo) + ")</option>").join("") + "</select>" : "") +
+      '<input id="posBuscar" placeholder="…o busca por nombre o ticker (p. ej. Iberdrola, AAPL)" autocomplete="off" value="' + esc(pos.q) + '"><div id="posResultados"></div>';
+    const ps = document.getElementById("posSig");
+    if (ps) ps.onchange = () => { const i = siguiendo.find(x => x.simbolo === ps.value); if (i) { pos.sel = {ticker: i.simbolo, nombre: i.nombre, bolsa: ""}; pos.msg = ""; pintarPosicion(); } };
+    const caja = document.getElementById("posBuscar");
+    caja.oninput = () => escribirPos(caja.value);
+    pintarResultadosPos();
+    return;
+  }
+  const ya = leerCartera().find(x => x.ticker === pos.sel.ticker);
+  c.innerHTML = '<div class="edsel"><div class="i"><b>' + esc(pos.sel.nombre) + "</b><small>" + esc(pos.sel.ticker) + (pos.sel.bolsa ? " · " + esc(pos.sel.bolsa) : "") +
+    '</small></div><button id="posCambiar" aria-label="Cambiar">✕</button></div>' + msg +
+    (ya ? '<div class="msgEd">Ya la tienes en la cartera con ' + fmt(ya.cantidad, 4) + " acciones; se sustituirá la cantidad.</div>" : "") +
+    '<input id="posCantNueva" type="text" inputmode="decimal" placeholder="Número de acciones (p. ej. 125 o 12,5)" autocomplete="off">' +
+    '<button class="btn" id="posOk">Añadir a la cartera</button>';
+  document.getElementById("posCambiar").onclick = () => { pos.sel = null; pintarPosicion(); };
+  document.getElementById("posOk").onclick = async () => {
+    const n = numero(document.getElementById("posCantNueva").value);
+    if (!n) { pos.msg = "Escribe cuántas acciones tienes (un número mayor que 0)."; pintarPosicion(); return; }
+    const a = leerCartera(), s = pos.sel, i = a.findIndex(x => x.ticker === s.ticker);
+    if (i >= 0) a[i].cantidad = n; else a.push({ticker: s.ticker, nombre: s.nombre, cantidad: n});
+    guardarCartera(a); cerrarPosicion(); posEdit = null; refrescar();
+    if (!precioDe(s.ticker)) await seguirTickers([s]);
+  };
+}
+document.getElementById("posCerrar").onclick = cerrarPosicion;
+document.getElementById("posicion").onclick = e => { if (e.target.id === "posicion") cerrarPosicion(); };
 
 const cerrarEditor = () => document.getElementById("editor").classList.add("hide");
 document.getElementById("edCerrar").onclick = cerrarEditor;
@@ -1151,7 +1454,7 @@ async function actualizar() {
 (function () {
   const UMBRAL = 70;
   let y0 = null, dy = 0, tirando = false;
-  const editorAbierto = () => !document.getElementById("editor").classList.contains("hide");
+  const editorAbierto = () => !document.getElementById("editor").classList.contains("hide") || !document.getElementById("posicion").classList.contains("hide");
   document.addEventListener("touchstart", e => {
     if (window.scrollY > 0 || e.touches.length !== 1 || cargando || editorAbierto() || e.target.closest("canvas")) { y0 = null; return; }
     y0 = e.touches[0].clientY; dy = 0; tirando = false;
