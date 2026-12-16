@@ -105,6 +105,19 @@ html,body{overscroll-behavior-y:contain}
 .edpie{position:sticky;bottom:-8px;background:var(--bg);padding:10px 0 4px;margin-top:8px}
 .grid .aviso{grid-column:1/-1}
 .cartera{display:block}
+.pos .nom small,.pos .der small{display:block}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:13px}
+.kv span{color:var(--muted)}
+.seg{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:12px;margin-bottom:10px}
+.seg button{flex:1;padding:9px;border:0;background:none;color:var(--muted);border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+.op{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:13px}
+.op b{display:block}
+.op small{display:block;color:var(--muted);font-size:11px}
+.op .c{text-align:right;white-space:nowrap}
+.op button{border:0;background:none;font-size:16px;cursor:pointer}
+.op .compra{color:var(--up)}
+.op .venta{color:var(--down)}
 .pos{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:var(--card);border:1.5px solid transparent;border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--sombra);color:inherit;font:inherit;text-align:left;cursor:pointer;animation:aparece .4s ease both}
 .pos.sel{border-color:var(--accent)}
 .pos .nom{min-width:0}
@@ -186,7 +199,7 @@ html,body{overscroll-behavior-y:contain}
 
 <div id="posicion" class="hide">
   <div class="hoja">
-    <div class="hoja-cab"><b>Añadir posición</b><button id="posCerrar" aria-label="Cerrar">✕</button></div>
+    <div class="hoja-cab"><b id="posTitulo">Añadir posición</b><button id="posCerrar" aria-label="Cerrar">✕</button></div>
     <div id="posCuerpo"></div>
   </div>
 </div>
@@ -198,6 +211,9 @@ let secciones = [], simbolos = [], filas = [];
 let iSec = 0, seleccion = null, rango = "1A", comparar = false, grafico = null;
 let moneda = "USD", filasEUR = [], avisos = {};
 
+const fmtN = (n, d) => n.toLocaleString("es-ES", {minimumFractionDigits: d, maximumFractionDigits: d});
+const fmtE = n => n.toLocaleString("es-ES", {minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always"});
+const fmtP = n => n.toLocaleString("es-ES", {minimumFractionDigits: 2, maximumFractionDigits: 4});
 const fmt = (n, d = 2) => n.toLocaleString("es-ES", {maximumFractionDigits: d});
 const fechaCorta = f => f.slice(8, 10) + "/" + f.slice(5, 7);
 const fechaLarga = f => new Date(f + "T00:00:00").toLocaleDateString("es-ES", {day: "numeric", month: "short", year: "numeric"});
@@ -1199,6 +1215,35 @@ function pintarEditor() {
 // ---------- Cartera: acciones que tienes. Las cantidades se guardan SOLO en este dispositivo ----------
 const leerCartera = () => { try { const a = JSON.parse(ls.get("cartera") || "[]"); return Array.isArray(a) ? a.filter(x => x && x.ticker && x.cantidad > 0) : []; } catch (e) { return []; } };
 const guardarCartera = a => ls.set("cartera", a.length ? JSON.stringify(a) : "");
+const leerOperaciones = () => { try { const a = JSON.parse(ls.get("operaciones") || "[]"); return Array.isArray(a) ? a.filter(o => o && o.ticker && o.cantidad > 0 && (o.tipo === "compra" || o.tipo === "venta")) : []; } catch (e) { return []; } };
+const guardarOperaciones = a => ls.set("operaciones", a.length ? JSON.stringify(a) : "");
+const hoyISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const fechaES = f => String(f).split("-").reverse().join("/");
+
+// Precio medio ponderado de las acciones con historial: las compras suman su importe y las ventas restan al precio medio
+function costeBase(ticker) {
+  const ops = leerOperaciones().filter(o => o.ticker === ticker).sort((a, b) => a.fecha < b.fecha ? -1 : (a.fecha > b.fecha ? 1 : 0));
+  let acc = 0, coste = 0;
+  ops.forEach(o => {
+    if (o.tipo === "venta") { const medio = acc > 0 ? coste / acc : 0, n = Math.min(o.cantidad, acc); coste -= medio * n; acc -= n; }
+    else { acc += o.cantidad; coste += o.importe; }
+  });
+  return {acc, coste, medio: acc > 0 ? coste / acc : null, n: ops.length};
+}
+
+// Guarda la operación y actualiza las acciones que tienes. Devuelve un texto si hay un error.
+function registrarOperacion(o, nombre) {
+  const cartera = leerCartera(), p = cartera.find(x => x.ticker === o.ticker);
+  if (o.tipo === "venta") {
+    if (!p) return "No tienes acciones de esa empresa.";
+    if (o.cantidad > p.cantidad + 1e-9) return "No puedes vender más acciones de las que tienes (" + fmt(p.cantidad, 4) + ").";
+    p.cantidad = Math.round((p.cantidad - o.cantidad) * 1e6) / 1e6;
+  } else if (p) p.cantidad = Math.round((p.cantidad + o.cantidad) * 1e6) / 1e6;
+  else cartera.push({ticker: o.ticker, nombre: nombre || o.ticker, cantidad: o.cantidad});
+  guardarCartera(cartera.filter(x => x.cantidad > 1e-9));
+  guardarOperaciones(leerOperaciones().concat([o]));
+  return null;
+}
 const numero = t => {
   t = String(t).trim();
   if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
@@ -1212,22 +1257,25 @@ const aEuros = (v, m) => m === "EUR" ? v : ((m === "USD" && fxEUR()) ? v / fxEUR
 let posEdit = null, cartMsg = "";
 let pos = {q: "", resultados: [], buscando: false, sinBusqueda: false, sel: null, msg: ""}, tPos = null, idPos = 0;
 
+let histAbierto = false;
+
 function pintarCartera() {
   const cont = document.getElementById("cards"), det = document.getElementById("detalle");
   cont.after(det); det.classList.add("hide");
   cont.className = "cartera"; cont.innerHTML = "";
-  const cartera = leerCartera();
-  if (cartMsg && cartera.every(p => precioDe(p.ticker))) cartMsg = "";
+  const cartera = leerCartera(), ops = leerOperaciones();
+  if (cartMsg && cartera.every(p => p.sinPrecio || precioDe(p.ticker))) cartMsg = "";
   const barra = document.createElement("div");
   barra.className = "edbar";
-  barra.innerHTML = "<button>＋ Añadir posición</button>";
-  barra.firstChild.onclick = abrirPosicion;
+  barra.innerHTML = "<button>＋ Posición</button><button>⇄ Operación</button>";
+  barra.children[0].onclick = () => abrirPosicion();
+  barra.children[1].onclick = () => abrirOperacion("compra", null);
   cont.appendChild(barra);
   if (cartMsg) { const m = document.createElement("div"); m.className = "info"; m.textContent = cartMsg; cont.appendChild(m); }
 
   const nota = document.createElement("div");
   nota.className = "nota";
-  nota.textContent = "Toca una posición para cambiar el número de acciones o eliminarla. Las cantidades se guardan solo en este dispositivo y no se suben a GitHub. Si cambias de móvil o borras los datos del navegador, usa la copia de seguridad. Las empresas que añadas sí aparecen en la lista de seguimiento del repositorio.";
+  nota.textContent = "Toca una empresa para ver el detalle, registrar una compra o una venta, cambiar el número de acciones o eliminarla. El precio medio se calcula con el importe de cada compra (incluye las comisiones si las indicas). Las acciones y las operaciones se guardan solo en este dispositivo y no se suben a GitHub: usa la copia de seguridad si cambias de móvil o borras los datos del navegador.";
   const pie = document.createElement("div");
   pie.innerHTML = '<button class="enlace">Copiar copia de seguridad</button><button class="enlace">Restaurar copia…</button>';
   pie.children[0].onclick = copiarCartera;
@@ -1236,75 +1284,109 @@ function pintarCartera() {
   if (!cartera.length) {
     const v = document.createElement("div");
     v.className = "msg";
-    v.innerHTML = "Todavía no tienes posiciones.<br>Pulsa «Añadir posición» y escribe cuántas acciones tienes de cada empresa.";
-    cont.appendChild(v); cont.appendChild(nota); cont.appendChild(pie);
+    v.innerHTML = "Todavía no tienes posiciones.<br>Pulsa «Posición» para indicar cuántas acciones tienes, o «Operación» para registrar una compra.";
+    cont.appendChild(v); pintarHistorial(cont, ops); cont.appendChild(nota); cont.appendChild(pie);
     return;
   }
   const filas = cartera.map(p => {
-    const it = precioDe(p.ticker);
-    if (!it) return {p, it: null, eur: null};
-    const valor = p.cantidad * it.valor, v = it.variacion;
-    const cambio = valor * (v / 100) / (1 + v / 100);
-    return {p, it, valor, cambio, eur: aEuros(valor, it.moneda), cambioEur: aEuros(cambio, it.moneda)};
+    const it = p.sinPrecio ? null : precioDe(p.ticker), b = costeBase(p.ticker);
+    if (!it) return {p, it: null, b, eur: null};
+    const valor = p.cantidad * it.valor;
+    return {p, it, b, valor, eur: aEuros(valor, it.moneda)};
   });
-  const conEur = filas.filter(f => f.it && f.eur !== null);
-  const total = conEur.reduce((a, f) => a + f.eur, 0), cambioT = conEur.reduce((a, f) => a + f.cambioEur, 0);
-  const pctHoy = (total - cambioT) ? cambioT / (total - cambioT) * 100 : 0;
-  const otras = {};
-  filas.filter(f => f.it && f.eur === null).forEach(f => { const m = f.it.moneda || "?"; otras[m] = (otras[m] || 0) + f.valor; });
-  const usd = filas.some(f => f.it && f.it.moneda === "USD" && f.eur !== null);
-  const sg = x => x >= 0 ? "+" : "";
+  const total = filas.filter(f => f.it && f.eur !== null).reduce((a, f) => a + f.eur, 0);
+  const fuera = filas.filter(f => !f.it || f.eur === null);
   const r = document.createElement("div");
   r.className = "resumen";
-  r.innerHTML = "<small>Valor total de la cartera</small><div class='grande'>" + fmt(total, 2) + " €</div>" +
-    "<div class='" + (cambioT >= 0 ? "up" : "down") + "' style='font-weight:700;margin-top:8px'>Hoy " + sg(cambioT) + fmt(cambioT, 2) + " € (" + sg(pctHoy) + fmt(pctHoy, 2) + " %)</div>" +
-    (usd ? "<small>Los dólares se convierten a euros al cambio actual (1 € = " + fmt(fxEUR(), 4) + " $).</small>" : "") +
-    (Object.keys(otras).length ? "<small>En otras monedas, sin incluir en el total: " + Object.keys(otras).map(m => fmt(otras[m], 2) + (MONEDAS[m] || " " + m)).join(" · ") + "</small>" : "");
+  r.innerHTML = "<small>Valor total de la cartera</small><div class='grande'>" + fmtE(total) + " €</div>" +
+    (fuera.length ? "<small>No incluidas en el total (sin precio o en otra moneda): " + fuera.map(f => esc(f.p.nombre || f.p.ticker)).join(", ") + ".</small>" : "");
   cont.appendChild(r);
 
+  const sg = x => x >= 0 ? "+" : "";
   filas.sort((a, b) => (b.eur === null ? -1 : b.eur) - (a.eur === null ? -1 : a.eur));
   filas.forEach((f, k) => {
-    const p = f.p, it = f.it, b = document.createElement("button");
-    b.className = "pos" + (posEdit === p.ticker ? " sel" : "");
-    b.style.animationDelay = (k * 40) + "ms";
+    const p = f.p, it = f.it, b = f.b, btn = document.createElement("button");
+    btn.className = "pos" + (posEdit === p.ticker ? " sel" : "");
+    btn.style.animationDelay = (k * 40) + "ms";
     if (!it) {
-      b.innerHTML = '<span class="nom"><b>' + esc(p.nombre || p.ticker) + "</b><small>" + esc(p.ticker) + " · " + fmt(p.cantidad, 4) + ' acciones</small></span><span class="der"><small>' +
-        (avisos[p.ticker] ? "⚠ sin datos de este ticker" : "esperando el precio…") + "</small></span>";
+      btn.innerHTML = '<span class="nom"><b>' + esc(p.nombre || p.ticker) + "</b><small>" + fmt(p.cantidad, 4) + " acciones" + (p.sinPrecio ? "" : " · " + esc(p.ticker)) + '</small></span><span class="der"><small>' +
+        (p.sinPrecio ? "Sin cotización" : (avisos[p.ticker] ? "⚠ sin datos de este ticker" : "esperando el precio…")) + "</small>" +
+        (b.acc > 0 ? "<small>Compra " + fmtE(b.coste) + " €</small>" : "") + "</span>";
     } else {
-      const peso = f.eur !== null && total ? f.eur / total * 100 : null;
-      b.innerHTML = '<span class="nom"><b>' + esc(p.nombre || it.nombre) + "</b><small>" + fmt(p.cantidad, 4) + " × " + fmt(it.valor, 2) + simboloDe(it) + " · " + esc(p.ticker) +
-        '</small></span><span class="der"><b>' + fmt(f.valor, 2) + simboloDe(it) + '</b><small class="' + (it.variacion >= 0 ? "up" : "down") + '">' + sg(it.variacion) + fmt(it.variacion, 2) + " %" +
-        (peso !== null ? " · " + fmt(peso, 1) + "% de la cartera" : "") + "</small></span>";
+      const simb = simboloDe(it), tiene = b.acc > 0;
+      const dif = tiene ? b.acc * it.valor - b.coste : null, pct = (tiene && b.coste > 0) ? dif / b.coste * 100 : null;
+      btn.innerHTML = '<span class="nom"><b>' + esc(p.nombre || it.nombre) + "</b><small>" + fmt(p.cantidad, 4) + " acciones · hoy " + fmtP(it.valor) + simb + "</small>" +
+        (tiene ? "<small>Precio medio de compra: " + fmtP(b.medio) + simb + "</small>" : "") +
+        ((tiene && Math.abs(b.acc - p.cantidad) > 1e-6) ? "<small>Historial de " + fmt(b.acc, 4) + " de " + fmt(p.cantidad, 4) + " acciones</small>" : "") +
+        '</span><span class="der"><b>' + fmtE(f.valor) + simb + "</b>" +
+        (tiene ? "<small>Compra " + fmtE(b.coste) + simb + '</small><small class="' + (dif >= 0 ? "up" : "down") + '">Dif. ' + sg(dif) + fmtE(dif) + simb + (pct !== null ? " (" + sg(pct) + fmtN(pct, 1) + " %)" : "") + "</small>" : "<small>Sin historial de compras</small>") + "</span>";
     }
-    b.onclick = () => { posEdit = posEdit === p.ticker ? null : p.ticker; pintarCartera(); };
-    cont.appendChild(b);
-    if (posEdit === p.ticker) cont.appendChild(formEdicion(p));
+    btn.onclick = () => { posEdit = posEdit === p.ticker ? null : p.ticker; pintarCartera(); };
+    cont.appendChild(btn);
+    if (posEdit === p.ticker) cont.appendChild(formPosicion(p, f));
   });
+  pintarHistorial(cont, ops);
   cont.appendChild(nota); cont.appendChild(pie);
 }
 
-function formEdicion(p) {
+// Detalle de una posición: precio medio, coste, valor de hoy, diferencia, compras y ventas
+function formPosicion(p, f) {
   const d = document.createElement("div");
   d.className = "posedit";
-  d.innerHTML = '<input type="text" inputmode="decimal" value="' + esc(String(p.cantidad).replace(".", ",")) + '" aria-label="Número de acciones">' +
-    '<div class="dos"><button class="btn">Guardar cantidad</button><button class="btn sec">Eliminar</button></div>';
-  d.querySelectorAll("button")[0].onclick = () => {
+  let kv = "";
+  if (f.it && f.b.acc > 0) {
+    const simb = simboloDe(f.it), valorReg = f.b.acc * f.it.valor, dif = valorReg - f.b.coste, pct = f.b.coste > 0 ? dif / f.b.coste * 100 : null;
+    kv = '<div class="kv"><span>Precio medio de compra</span><b>' + fmtP(f.b.medio) + simb + "</b></div>" +
+      '<div class="kv"><span>Valor de compra (' + fmt(f.b.acc, 4) + " acc.)</span><b>" + fmtE(f.b.coste) + simb + "</b></div>" +
+      '<div class="kv"><span>Valor hoy (' + fmt(f.b.acc, 4) + " acc.)</span><b>" + fmtE(valorReg) + simb + "</b></div>" +
+      '<div class="kv"><span>Diferencia</span><b class="' + (dif >= 0 ? "up" : "down") + '">' + (dif >= 0 ? "+" : "") + fmtE(dif) + simb + (pct !== null ? " (" + (pct >= 0 ? "+" : "") + fmtN(pct, 2) + " %)" : "") + "</b></div>";
+  }
+  d.innerHTML = kv + '<div class="dos"><button class="btn">＋ Compra</button><button class="btn sec">− Venta</button></div>' +
+    '<div class="msgEd">Número de acciones que tienes:</div><input type="text" inputmode="decimal" value="' + esc(String(p.cantidad).replace(".", ",")) + '" aria-label="Número de acciones">' +
+    '<div class="dos"><button class="btn sec">Guardar acciones</button><button class="btn sec">Eliminar posición</button></div>';
+  const bs = d.querySelectorAll("button");
+  bs[0].onclick = () => abrirOperacion("compra", p.ticker);
+  bs[1].onclick = () => abrirOperacion("venta", p.ticker);
+  bs[2].onclick = () => {
     const n = numero(d.querySelector("input").value);
     if (!n) { alert("Escribe un número mayor que 0."); return; }
     const a = leerCartera(), x = a.find(y => y.ticker === p.ticker);
     if (x) x.cantidad = n;
     guardarCartera(a); posEdit = null; pintarCartera();
   };
-  d.querySelectorAll("button")[1].onclick = () => {
-    if (!confirm("¿Eliminar " + (p.nombre || p.ticker) + " de la cartera?")) return;
+  bs[3].onclick = () => {
+    if (!confirm("¿Eliminar " + (p.nombre || p.ticker) + " de la cartera? Su historial de operaciones se conserva.")) return;
     guardarCartera(leerCartera().filter(x => x.ticker !== p.ticker)); posEdit = null; pintarCartera();
   };
   return d;
 }
 
+// Historial de todas las operaciones (compras y ventas), de la más reciente a la más antigua
+function pintarHistorial(cont, ops) {
+  if (!ops.length) return;
+  const bt = document.createElement("button");
+  bt.className = "enlace";
+  bt.textContent = (histAbierto ? "Ocultar" : "Ver") + " historial de operaciones (" + ops.length + ")";
+  bt.onclick = () => { histAbierto = !histAbierto; pintarCartera(); };
+  cont.appendChild(bt);
+  if (!histAbierto) return;
+  const lista = ops.map((o, i) => ({o, i})).sort((a, b) => a.o.fecha < b.o.fecha ? 1 : (a.o.fecha > b.o.fecha ? -1 : b.i - a.i));
+  lista.forEach(({o, i}) => {
+    const d = document.createElement("div");
+    d.className = "op";
+    d.innerHTML = "<span><b>" + esc(o.nombre || o.ticker) + '</b><small><span class="' + o.tipo + '">' + (o.tipo === "compra" ? "Compra" : "Venta") + "</span> · " + fechaES(o.fecha) +
+      '</small></span><span class="c">' + fmt(o.cantidad, 4) + " × " + fmtP(o.precio) + "<small>" + fmtE(o.importe) + ' €</small></span><button aria-label="Eliminar operación">🗑</button>';
+    d.querySelector("button").onclick = () => {
+      if (!confirm("¿Eliminar esta operación del historial? No cambia el número de acciones que tienes.")) return;
+      guardarOperaciones(leerOperaciones().filter((_, k) => k !== i)); pintarCartera();
+    };
+    cont.appendChild(d);
+  });
+}
+
 async function copiarCartera() {
-  const t = JSON.stringify(leerCartera());
-  try { await navigator.clipboard.writeText(t); cartMsg = "Copia de seguridad copiada. Guárdala en un lugar seguro, por ejemplo en una nota."; }
+  const t = JSON.stringify({posiciones: leerCartera(), operaciones: leerOperaciones()});
+  try { await navigator.clipboard.writeText(t); cartMsg = "Copia de seguridad copiada (posiciones y operaciones). Guárdala en un lugar seguro, por ejemplo en una nota."; }
   catch (e) { prompt("Copia este texto y guárdalo:", t); }
   pintarCartera();
 }
@@ -1313,9 +1395,13 @@ function restaurarCartera() {
   if (!t) return;
   try {
     const a = JSON.parse(t);
-    if (!Array.isArray(a) || !a.length || !a.every(x => x && x.ticker && x.cantidad > 0)) throw new Error("no válida");
-    guardarCartera(a); cartMsg = "Cartera restaurada.";
-    seguirTickers(a.filter(x => !precioDe(x.ticker)));
+    const posiciones = Array.isArray(a) ? a : a.posiciones, operaciones = Array.isArray(a) ? null : (a.operaciones || []);
+    if (!Array.isArray(posiciones) || !posiciones.length || !posiciones.every(x => x && x.ticker && x.cantidad > 0)) throw new Error("no válida");
+    if (operaciones && !operaciones.every(o => o && o.ticker && o.cantidad > 0 && (o.tipo === "compra" || o.tipo === "venta") && o.fecha && o.importe >= 0)) throw new Error("no válida");
+    guardarCartera(posiciones);
+    if (operaciones) guardarOperaciones(operaciones);
+    cartMsg = "Cartera restaurada" + (operaciones ? " con " + operaciones.length + " operaciones." : ".");
+    seguirTickers(posiciones.filter(x => !x.sinPrecio && !precioDe(x.ticker)));
   } catch (e) { cartMsg = "La copia de seguridad no es válida."; }
   pintarCartera();
 }
@@ -1343,9 +1429,12 @@ async function seguirTickers(lista) {
   if (seccion().nombre === "Cartera") pintarCartera();
 }
 
-// ----- Hoja para añadir una posición -----
-function abrirPosicion() {
-  pos = {q: "", resultados: [], buscando: false, sinBusqueda: false, sel: null, msg: ""};
+// ----- Hoja para añadir una posición o registrar una compra o venta -----
+const nuevoPos = (modo, tipo) => ({modo, tipo: tipo || "compra", q: "", resultados: [], buscando: false, sinBusqueda: false, sel: null, msg: ""});
+function abrirPosicion() { pos = nuevoPos("posicion"); document.getElementById("posicion").classList.remove("hide"); pintarPosicion(); }
+function abrirOperacion(tipo, ticker) {
+  pos = nuevoPos("operacion", tipo);
+  if (ticker) { const p = leerCartera().find(x => x.ticker === ticker); pos.sel = {ticker, nombre: (p && p.nombre) || ticker, bolsa: ""}; }
   document.getElementById("posicion").classList.remove("hide");
   pintarPosicion();
 }
@@ -1392,35 +1481,72 @@ function pintarResultadosPos() {
 }
 
 function pintarPosicion() {
-  const c = document.getElementById("posCuerpo");
+  document.getElementById("posTitulo").textContent = pos.modo === "operacion" ? "Registrar operación" : "Añadir posición";
+  const c = document.getElementById("posCuerpo"), cartera = leerCartera(), oper = pos.modo === "operacion";
   const msg = pos.msg ? '<div class="msgEd">' + esc(pos.msg) + "</div>" : "";
+  const seg = oper ? '<div class="seg"><button data-t="compra" class="' + (pos.tipo === "compra" ? "on" : "") + '">Compra</button><button data-t="venta" class="' + (pos.tipo === "venta" ? "on" : "") + '">Venta</button></div>' : "";
+  const ponerSeg = () => c.querySelectorAll(".seg button").forEach(b => { b.onclick = () => { pos.tipo = b.dataset.t; pos.msg = ""; pintarPosicion(); }; });
+
   if (!pos.sel) {
-    const tengo = new Set(leerCartera().map(x => x.ticker));
-    const siguiendo = (secciones.find(s => s.nombre === "Empresas") || {items: []}).items.filter(i => !tengo.has(i.simbolo));
-    c.innerHTML = msg + (siguiendo.length ? '<select id="posSig"><option value="">Elegir entre las que sigues…</option>' +
-      siguiendo.map(i => '<option value="' + esc(i.simbolo) + '">' + esc(i.nombre) + " (" + esc(i.simbolo) + ")</option>").join("") + "</select>" : "") +
-      '<input id="posBuscar" placeholder="…o busca por nombre o ticker (p. ej. Iberdrola, AAPL)" autocomplete="off" value="' + esc(pos.q) + '"><div id="posResultados"></div>';
+    const venta = oper && pos.tipo === "venta";
+    let html = seg + msg;
+    if (oper && cartera.length) html += '<select id="posMia"><option value="">Elegir entre mis posiciones…</option>' +
+      cartera.map(p => '<option value="' + esc(p.ticker) + '">' + esc(p.nombre || p.ticker) + "</option>").join("") + "</select>";
+    let siguiendo = [];
+    if (!venta) {
+      const tengo = new Set(cartera.map(x => x.ticker));
+      siguiendo = (secciones.find(s => s.nombre === "Empresas") || {items: []}).items.filter(i => !tengo.has(i.simbolo));
+      html += (siguiendo.length ? '<select id="posSig"><option value="">Elegir entre las que sigues…</option>' +
+        siguiendo.map(i => '<option value="' + esc(i.simbolo) + '">' + esc(i.nombre) + " (" + esc(i.simbolo) + ")</option>").join("") + "</select>" : "") +
+        '<input id="posBuscar" placeholder="…o busca por nombre o ticker (p. ej. Iberdrola, AAPL)" autocomplete="off" value="' + esc(pos.q) + '"><div id="posResultados"></div>';
+    }
+    c.innerHTML = html; ponerSeg();
+    const pm = document.getElementById("posMia");
+    if (pm) pm.onchange = () => { const p = cartera.find(x => x.ticker === pm.value); if (p) { pos.sel = {ticker: p.ticker, nombre: p.nombre || p.ticker, bolsa: ""}; pos.msg = ""; pintarPosicion(); } };
     const ps = document.getElementById("posSig");
     if (ps) ps.onchange = () => { const i = siguiendo.find(x => x.simbolo === ps.value); if (i) { pos.sel = {ticker: i.simbolo, nombre: i.nombre, bolsa: ""}; pos.msg = ""; pintarPosicion(); } };
     const caja = document.getElementById("posBuscar");
-    caja.oninput = () => escribirPos(caja.value);
-    pintarResultadosPos();
+    if (caja) { caja.oninput = () => escribirPos(caja.value); pintarResultadosPos(); }
     return;
   }
-  const ya = leerCartera().find(x => x.ticker === pos.sel.ticker);
-  c.innerHTML = '<div class="edsel"><div class="i"><b>' + esc(pos.sel.nombre) + "</b><small>" + esc(pos.sel.ticker) + (pos.sel.bolsa ? " · " + esc(pos.sel.bolsa) : "") +
-    '</small></div><button id="posCambiar" aria-label="Cambiar">✕</button></div>' + msg +
-    (ya ? '<div class="msgEd">Ya la tienes en la cartera con ' + fmt(ya.cantidad, 4) + " acciones; se sustituirá la cantidad.</div>" : "") +
-    '<input id="posCantNueva" type="text" inputmode="decimal" placeholder="Número de acciones (p. ej. 125 o 12,5)" autocomplete="off">' +
-    '<button class="btn" id="posOk">Añadir a la cartera</button>';
+
+  const s = pos.sel, mia = cartera.find(x => x.ticker === s.ticker);
+  const chip = '<div class="edsel"><div class="i"><b>' + esc(s.nombre) + "</b><small>" + esc(s.ticker) + (s.bolsa ? " · " + esc(s.bolsa) : "") + '</small></div><button id="posCambiar" aria-label="Cambiar">✕</button></div>';
+  if (!oper) {
+    c.innerHTML = chip + msg + (mia ? '<div class="msgEd">Ya la tienes en la cartera con ' + fmt(mia.cantidad, 4) + " acciones; se sustituirá la cantidad.</div>" : "") +
+      '<input id="posCantNueva" type="text" inputmode="decimal" placeholder="Número de acciones (p. ej. 125 o 12,5)" autocomplete="off"><button class="btn" id="posOk">Añadir a la cartera</button>';
+    document.getElementById("posCambiar").onclick = () => { pos.sel = null; pintarPosicion(); };
+    document.getElementById("posOk").onclick = async () => {
+      const n = numero(document.getElementById("posCantNueva").value);
+      if (!n) { pos.msg = "Escribe cuántas acciones tienes (un número mayor que 0)."; pintarPosicion(); return; }
+      const a = leerCartera(), i = a.findIndex(x => x.ticker === s.ticker);
+      if (i >= 0) a[i].cantidad = n; else a.push({ticker: s.ticker, nombre: s.nombre, cantidad: n});
+      guardarCartera(a); cerrarPosicion(); posEdit = null; refrescar();
+      if (!precioDe(s.ticker)) await seguirTickers([s]);
+    };
+    return;
+  }
+  const venta = pos.tipo === "venta";
+  c.innerHTML = seg + chip + msg + '<div class="msgEd">' + (mia ? "Ahora tienes " + fmt(mia.cantidad, 4) + " acciones." : "Todavía no tienes acciones de esta empresa.") + "</div>" +
+    '<input id="opCant" type="text" inputmode="decimal" placeholder="Número de acciones" autocomplete="off">' +
+    '<input id="opPrecio" type="text" inputmode="decimal" placeholder="Precio por acción (p. ej. 13,54)" autocomplete="off">' +
+    '<input id="opFecha" type="date" value="' + hoyISO() + '">' +
+    '<input id="opImporte" type="text" inputmode="decimal" placeholder="Importe total con comisiones (opcional)" autocomplete="off">' +
+    '<button class="btn" id="opOk">Guardar ' + (venta ? "venta" : "compra") + "</button>";
+  ponerSeg();
   document.getElementById("posCambiar").onclick = () => { pos.sel = null; pintarPosicion(); };
-  document.getElementById("posOk").onclick = async () => {
-    const n = numero(document.getElementById("posCantNueva").value);
-    if (!n) { pos.msg = "Escribe cuántas acciones tienes (un número mayor que 0)."; pintarPosicion(); return; }
-    const a = leerCartera(), s = pos.sel, i = a.findIndex(x => x.ticker === s.ticker);
-    if (i >= 0) a[i].cantidad = n; else a.push({ticker: s.ticker, nombre: s.nombre, cantidad: n});
-    guardarCartera(a); cerrarPosicion(); posEdit = null; refrescar();
-    if (!precioDe(s.ticker)) await seguirTickers([s]);
+  document.getElementById("opOk").onclick = async () => {
+    const n = numero(document.getElementById("opCant").value), pr = numero(document.getElementById("opPrecio").value);
+    const f = document.getElementById("opFecha").value, txt = document.getElementById("opImporte").value.trim(), imp = txt ? numero(txt) : null;
+    if (!n || !pr) { pos.msg = "Escribe el número de acciones y el precio por acción (números mayores que 0)."; pintarPosicion(); return; }
+    if (!f) { pos.msg = "Elige la fecha de la operación."; pintarPosicion(); return; }
+    if (txt && !imp) { pos.msg = "El importe total no es válido; déjalo vacío para usar acciones × precio."; pintarPosicion(); return; }
+    const o = {tipo: pos.tipo, ticker: s.ticker, nombre: s.nombre, fecha: f, cantidad: n, precio: pr, importe: imp || Math.round(n * pr * 100) / 100};
+    const err = registrarOperacion(o, s.nombre);
+    if (err) { pos.msg = err; pintarPosicion(); return; }
+    cerrarPosicion(); posEdit = null; refrescar();
+    const q = leerCartera().find(x => x.ticker === s.ticker);
+    if (q && !q.sinPrecio && !precioDe(s.ticker)) await seguirTickers([s]);
   };
 }
 document.getElementById("posCerrar").onclick = cerrarPosicion;
