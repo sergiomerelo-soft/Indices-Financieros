@@ -21,10 +21,10 @@
         {
           "simbolo": "BTC-USD",
           "nombre": "Bitcoin",
-          "fecha": "2026-12-25",
-          "valor": 49370.9609,
+          "fecha": "2026-12-26",
+          "valor": 49981.6406,
           "tasa": false,
-          "variacion": 0.37,
+          "variacion": 1.24,
           "unidad": "%",
           "moneda": "USD",
           "convertible": true,
