@@ -21,10 +21,10 @@
         {
           "simbolo": "BTC-USD",
           "nombre": "Bitcoin",
-          "fecha": "2027-01-01",
-          "valor": 47689.7617,
+          "fecha": "2027-01-02",
+          "valor": 47264.3516,
           "tasa": false,
-          "variacion": -3.31,
+          "variacion": -0.89,
           "unidad": "%",
           "moneda": "USD",
           "convertible": true,
